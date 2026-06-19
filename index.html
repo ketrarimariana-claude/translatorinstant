@@ -48,6 +48,17 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
   border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; cursor: pointer; flex: 1; min-width: 120px;
 }
 .lang-arrow { color: #555; font-size: 1rem; }
+.vol-bar-wrap {
+  max-width: 720px; width: 100%; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.vol-label { font-size: 0.72rem; color: #555; white-space: nowrap; }
+.vol-bar-bg { flex:1; height: 6px; background: #1a1d27; border-radius: 3px; overflow: hidden; }
+.vol-bar { height: 100%; width: 0%; background: #22c55e; border-radius: 3px; transition: width 0.1s; }
+.debug-line {
+  max-width: 720px; width: 100%; font-size: 0.72rem; color: #444;
+  margin-bottom: 10px; min-height: 16px; text-align: center;
+}
 .panels { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; }
 .panel { background: #1a1d27; border: 1px solid #2a2d3a; border-radius: 14px; overflow: hidden; }
 .panel-header {
@@ -79,7 +90,7 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
 .history-ro { font-size: 0.88rem; color: #7dd3a8; }
 #translation-box { color: #7dd3a8; font-size: 1rem; }
 .placeholder { color: #333; font-style: italic; font-size: 0.85rem; }
-.interim-text { color: #444; font-style: italic; }
+.interim-text { color: #888; font-style: italic; }
 .controls { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; max-width: 720px; width: 100%; }
 .btn { padding: 10px 22px; border-radius: 9px; border: none; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
 .btn-start { background: #22c55e; color: #000; }
@@ -90,7 +101,7 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
 .btn-stop:disabled { background: #2a1515; color: #6b3333; cursor: not-allowed; }
 .btn-secondary { background: #1e2130; color: #888; border: 1px solid #2a2d3a; }
 .btn-secondary:hover { background: #2a2d3a; color: #bbb; }
-.status-bar { margin-top: 12px; font-size: 0.74rem; color: #444; text-align: center; min-height: 18px; }
+.status-bar { margin-top: 12px; font-size: 0.74rem; color: #555; text-align: center; min-height: 18px; }
 .error-msg {
   color: #f87171; background: #2a1515; border: 1px solid #5a2020;
   border-radius: 8px; padding: 10px 14px; font-size: 0.82rem;
@@ -101,21 +112,21 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
 <body>
 
 <div class="banner banner-key" id="api-banner">
-  <strong>🔑 Introdu cheia Anthropic API pentru a activa traducerea:</strong>
+  <strong>🔑 Introdu cheia Anthropic API:</strong>
   <div class="key-row">
     <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." />
-    <button class="btn-save" onclick="saveApiKey()">Salvează</button>
+    <button class="btn-save" onclick="saveApiKey()">Salveaza</button>
   </div>
-  <div class="key-note">Cheia se salvează local în browser (localStorage) și este trimisă doar către api.anthropic.com</div>
+  <div class="key-note">Cheia se salveaza local in browser si este trimisa doar catre api.anthropic.com</div>
 </div>
 <div class="banner banner-ready" id="ready-banner">
-  ✅ <strong>Gata!</strong> Apasă ▶ Pornește și vorbește — traducerea apare automat.
-  <button class="btn-change" onclick="resetApiKey()">Schimbă cheia</button>
+  ✅ <strong>Gata!</strong> Apasa ▶ Porneste si vorbeste — traducerea apare automat.
+  <button class="btn-change" onclick="resetApiKey()">Schimba cheia</button>
 </div>
 
 <header>
   <h1>🎙️ Translator Live</h1>
-  <p>Recunoaștere vocală · Traducere automată · Istoric complet</p>
+  <p>Recunoastere vocala · Traducere automata · Istoric complet</p>
   <div class="badge" id="status-badge">
     <span class="dot"></span>
     <span id="badge-text">Inactiv</span>
@@ -123,7 +134,7 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
 </header>
 
 <div class="lang-row">
-  <label>Limbă sursă:</label>
+  <label>Sursa:</label>
   <select class="lang-select" id="lang-src">
     <option value="en-US">Engleza</option>
     <option value="fr-FR">Franceza</option>
@@ -133,7 +144,7 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
     <option value="ru-RU">Rusa</option>
   </select>
   <span class="lang-arrow">→</span>
-  <label>Limbă țintă:</label>
+  <label>Tinta:</label>
   <select class="lang-select" id="lang-tgt">
     <option value="romana">Romana</option>
     <option value="engleza">Engleza</option>
@@ -143,6 +154,12 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
     <option value="spaniola">Spaniola</option>
   </select>
 </div>
+
+<div class="vol-bar-wrap">
+  <span class="vol-label">Microfon:</span>
+  <div class="vol-bar-bg"><div class="vol-bar" id="vol-bar"></div></div>
+</div>
+<div class="debug-line" id="debug-line">—</div>
 
 <div class="panels">
   <div class="panel">
@@ -173,7 +190,7 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
       </div>
     </div>
     <div class="history-box" id="history-box">
-      <span class="placeholder" style="display:block;padding:10px 0">Frazele traduse vor aparea aici cu ora exacta...</span>
+      <span class="placeholder" style="display:block;padding:10px 0">Frazele traduse vor aparea aici...</span>
     </div>
   </div>
 </div>
@@ -197,6 +214,8 @@ const statusText = document.getElementById('status-text');
 const statusBadge = document.getElementById('status-badge');
 const badgeText = document.getElementById('badge-text');
 const errorMsg = document.getElementById('error-msg');
+const debugLine = document.getElementById('debug-line');
+const volBar = document.getElementById('vol-bar');
 
 let recognition = null;
 let isRunning = false;
@@ -205,15 +224,13 @@ let translateTimer = null;
 let lastTranslatedText = '';
 let historyItems = [];
 let currentSegmentStart = '';
+let audioCtx = null, analyser = null, micStream = null, volTimer = null;
 
 function getApiKey() { return localStorage.getItem('anthropic_key') || ''; }
 
 function saveApiKey() {
   const val = document.getElementById('api-key-input').value.trim();
-  if (!val.startsWith('sk-ant-')) {
-    alert('Cheia trebuie sa inceapa cu sk-ant-...');
-    return;
-  }
+  if (!val.startsWith('sk-ant-')) { alert('Cheia trebuie sa inceapa cu sk-ant-...'); return; }
   localStorage.setItem('anthropic_key', val);
   document.getElementById('api-banner').style.display = 'none';
   document.getElementById('ready-banner').style.display = 'block';
@@ -238,15 +255,36 @@ function initBanner() {
 function getTime() {
   return new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
-function setStatus(mode, text) {
-  statusBadge.className = 'badge ' + mode;
-  badgeText.textContent = text;
-}
+function setStatus(mode, text) { statusBadge.className = 'badge ' + mode; badgeText.textContent = text; }
 function showError(msg) { errorMsg.style.display = 'block'; errorMsg.textContent = msg; }
 function hideError() { errorMsg.style.display = 'none'; }
 function scrollToBottom(el) { el.scrollTop = el.scrollHeight; }
 function getLangSrc() { return document.getElementById('lang-src').value; }
 function getLangTgt() { return document.getElementById('lang-tgt').value; }
+function setDebug(msg) { debugLine.textContent = msg; }
+
+function startVolumeMonitor(stream) {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    const src = audioCtx.createMediaStreamSource(stream);
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.frequencyBinCount);
+    volTimer = setInterval(() => {
+      analyser.getByteFrequencyData(buf);
+      const avg = buf.reduce((a,b) => a+b, 0) / buf.length;
+      volBar.style.width = Math.min(100, avg * 3) + '%';
+      volBar.style.background = avg > 5 ? '#22c55e' : '#333';
+    }, 100);
+  } catch(e) {}
+}
+
+function stopVolumeMonitor() {
+  clearInterval(volTimer);
+  volBar.style.width = '0%';
+  if (audioCtx) { try { audioCtx.close(); } catch(e){} audioCtx = null; }
+}
 
 function addToHistory(enText, roText, ts) {
   historyItems.push({ ts, en: enText, ro: roText });
@@ -267,6 +305,7 @@ async function translateText(text, isSegment) {
   const ts = currentSegmentStart || getTime();
   setStatus('translating', 'Se traduce...');
   statusText.textContent = 'Traducere in curs...';
+  setDebug('Trimit la API: ' + text.slice(0, 60) + '...');
   try {
     const tgt = getLangTgt();
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -284,24 +323,29 @@ async function translateText(text, isSegment) {
       })
     });
     const data = await response.json();
-    if (data.error) { showError('Eroare API: ' + data.error.message); setStatus('', 'Eroare'); return; }
+    if (data.error) {
+      showError('Eroare API: ' + data.error.message);
+      setStatus('listening', 'Asculta...'); return;
+    }
     const translated = data?.content?.[0]?.text?.trim();
     if (translated) {
       translationBox.textContent = translated;
       scrollToBottom(translationBox);
+      setDebug('Tradus cu succes.');
       if (isSegment) { addToHistory(text, translated, ts); currentSegmentStart = ''; }
     }
     setStatus('listening', 'Asculta...');
     statusText.textContent = 'Asculta... vorbeste.';
   } catch (err) {
     showError('Eroare la traducere: ' + err.message);
+    setDebug('Eroare fetch: ' + err.message);
     setStatus('', 'Eroare');
   }
 }
 
 function scheduleTranslation(text, isSegment) {
   clearTimeout(translateTimer);
-  translateTimer = setTimeout(() => translateText(text, isSegment), 1600);
+  translateTimer = setTimeout(() => translateText(text, isSegment), 1800);
 }
 
 function copyTranslation() {
@@ -309,8 +353,7 @@ function copyTranslation() {
   if (!text || text.includes('Traducerea va aparea')) return;
   navigator.clipboard.writeText(text).then(() => {
     const btn = document.getElementById('btn-copy');
-    btn.textContent = 'Copiat!';
-    btn.classList.add('copied');
+    btn.textContent = 'Copiat!'; btn.classList.add('copied');
     setTimeout(() => { btn.textContent = 'Copiaza'; btn.classList.remove('copied'); }, 2000);
   });
 }
@@ -340,8 +383,8 @@ function clearAll() {
   fullTranscript = ''; lastTranslatedText = ''; historyItems = []; currentSegmentStart = '';
   transcriptBox.innerHTML = '<span class="placeholder">Textul vorbit va aparea aici...</span>';
   translationBox.innerHTML = '<span class="placeholder">Traducerea va aparea aici...</span>';
-  historyBox.innerHTML = '<span class="placeholder" style="display:block;padding:10px 0">Frazele traduse vor aparea aici cu ora exacta...</span>';
-  hideError();
+  historyBox.innerHTML = '<span class="placeholder" style="display:block;padding:10px 0">Frazele traduse vor aparea aici...</span>';
+  hideError(); setDebug('—');
   statusText.textContent = isRunning ? 'Asculta... vorbeste.' : 'Apasa Porneste pentru a incepe.';
 }
 
@@ -349,58 +392,109 @@ function initRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { showError('Foloseste Google Chrome pentru recunoastere vocala.'); return null; }
   const rec = new SR();
-  rec.lang = getLangSrc(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-  rec.onstart = () => { setStatus('listening', 'Asculta...'); statusText.textContent = 'Asculta... vorbeste.'; hideError(); };
+  rec.lang = getLangSrc();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => {
+    setStatus('listening', 'Asculta...');
+    statusText.textContent = 'Asculta... vorbeste tare si clar.';
+    setDebug('Speech API pornit. Asteapta voce...');
+    hideError();
+  };
+
+  rec.onspeechstart = () => { setDebug('Voce detectata!'); };
+  rec.onspeechend = () => { setDebug('Voce oprita, procesez...'); };
+  rec.onnomatch = () => { setDebug('Nu am recunoscut nimic, incearca din nou.'); };
+
   rec.onresult = (event) => {
     let interim = '', finalChunk = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const t = event.results[i][0].transcript;
-      if (event.results[i].isFinal) { if (!currentSegmentStart) currentSegmentStart = getTime(); finalChunk += t + ' '; }
-      else interim += t;
+      if (event.results[i].isFinal) {
+        if (!currentSegmentStart) currentSegmentStart = getTime();
+        finalChunk += t + ' ';
+      } else {
+        interim += t;
+      }
     }
+    setDebug('Rezultat primit — final: "' + finalChunk.trim().slice(0,40) + '" interim: "' + interim.slice(0,30) + '"');
     if (finalChunk) {
       fullTranscript += finalChunk;
       transcriptBox.innerHTML = fullTranscript + (interim ? `<span class="interim-text">${interim}</span>` : '');
       scrollToBottom(transcriptBox);
       scheduleTranslation(fullTranscript.trim(), true);
     } else if (interim) {
+      if (!fullTranscript) transcriptBox.innerHTML = '';
       transcriptBox.innerHTML = fullTranscript + `<span class="interim-text">${interim}</span>`;
       scrollToBottom(transcriptBox);
     }
   };
+
   rec.onerror = (ev) => {
-    if (ev.error === 'no-speech') return;
+    setDebug('Eroare recognition: ' + ev.error);
+    if (ev.error === 'no-speech') { setDebug('No-speech detectat — continua...'); return; }
     if (ev.error === 'not-allowed') { showError('Microfon refuzat. Permite accesul din bara de adrese.'); stopListening(); return; }
     showError('Eroare microfon: ' + ev.error);
   };
+
   rec.onend = () => {
-    if (isRunning) setTimeout(() => { try { rec.start(); } catch(e){} }, 300);
-    else { setStatus('', 'Oprit'); statusText.textContent = 'Apasa Porneste pentru a relua.'; }
+    setDebug('Recognition oprit. isRunning=' + isRunning);
+    if (isRunning) {
+      setTimeout(() => { try { rec.start(); setDebug('Recognition restartat.'); } catch(e){ setDebug('Eroare restart: ' + e.message); } }, 300);
+    } else {
+      setStatus('', 'Oprit');
+      statusText.textContent = 'Apasa Porneste pentru a relua.';
+    }
   };
   return rec;
 }
 
-function startListening() {
+async function startListening() {
   if (!getApiKey()) { showError('Introdu mai intai cheia API!'); return; }
-  recognition = initRecognition(); if (!recognition) return;
-  isRunning = true; btnStart.disabled = true; btnStop.disabled = false;
+  hideError();
+
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    startVolumeMonitor(micStream);
+    setDebug('Microfon acces OK, pornesc recognition...');
+  } catch(e) {
+    showError('Nu s-a putut accesa microfonul: ' + e.message);
+    return;
+  }
+
+  recognition = initRecognition();
+  if (!recognition) return;
+  isRunning = true;
+  btnStart.disabled = true; btnStop.disabled = false;
   document.getElementById('lang-src').disabled = true;
   document.getElementById('lang-tgt').disabled = true;
-  try { recognition.start(); } catch(e) { showError('Nu s-a putut porni microfonul: ' + e.message); }
+
+  try {
+    recognition.start();
+  } catch(e) {
+    showError('Nu s-a putut porni recognition: ' + e.message);
+    setDebug('Eroare start: ' + e.message);
+  }
 }
 
 function stopListening() {
-  isRunning = false; btnStart.disabled = false; btnStop.disabled = true;
+  isRunning = false;
+  btnStart.disabled = false; btnStop.disabled = true;
   document.getElementById('lang-src').disabled = false;
   document.getElementById('lang-tgt').disabled = false;
   clearTimeout(translateTimer);
+  stopVolumeMonitor();
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   if (recognition) { try { recognition.stop(); } catch(e){} recognition = null; }
-  setStatus('', 'Oprit'); statusText.textContent = 'Traducerea s-a oprit.';
+  setStatus('', 'Oprit');
+  statusText.textContent = 'Traducerea s-a oprit.';
+  setDebug('Oprit.');
 }
 
 btnStart.addEventListener('click', startListening);
 btnStop.addEventListener('click', stopListening);
-
 initBanner();
 </script>
 </body>
