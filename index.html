@@ -151,12 +151,12 @@ header p { font-size: 0.82rem; color: #666; margin-top: 3px; }
   <span class="lang-arrow">→</span>
   <label>Limbă țintă:</label>
   <select class="lang-select" id="lang-tgt">
-    <option value="română">🇷🇴 Română</option>
-    <option value="engleză">🇬🇧 Engleză</option>
-    <option value="franceză">🇫🇷 Franceză</option>
-    <option value="rusă">🇷🇺 Rusă</option>
-    <option value="germană">🇩🇪 Germană</option>
-    <option value="spaniolă">🇪🇸 Spaniolă</option>
+    <option value="ro">🇷🇴 Română</option>
+    <option value="en">🇬🇧 Engleză</option>
+    <option value="fr">🇫🇷 Franceză</option>
+    <option value="ru">🇷🇺 Rusă</option>
+    <option value="de">🇩🇪 Germană</option>
+    <option value="es">🇪🇸 Spaniolă</option>
   </select>
 </div>
 
@@ -240,10 +240,6 @@ function scrollToBottom(el) { el.scrollTop = el.scrollHeight; }
 
 function getLangSrc() { return document.getElementById('lang-src').value; }
 function getLangTgt() { return document.getElementById('lang-tgt').value; }
-function getLangTgtLabel() {
-  const sel = document.getElementById('lang-tgt');
-  return sel.options[sel.selectedIndex].text.replace(/^.{2}\s/, '');
-}
 
 function addToHistory(enText, roText, ts) {
   historyItems.push({ ts, en: enText, ro: roText });
@@ -270,17 +266,11 @@ async function translateText(text, isSegment) {
   statusText.textContent = 'Traducere în curs...';
   try {
     const tgt = getLangTgt();
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 1000,
-        messages: [{ role: "user", content: `Traduce exact în ${tgt}, fără explicații, fără ghilimele, doar traducerea:\n\n${text}` }]
-      })
-    });
+    const srcCode = getLangSrc().split('-')[0];
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${srcCode}&tl=${tgt}&dt=t&q=${encodeURIComponent(text)}`;
+    const response = await fetch(url);
     const data = await response.json();
-    const translated = data?.content?.[0]?.text?.trim();
+    const translated = data[0].map(seg => seg[0]).join('').trim();
     if (translated) {
       translationBox.textContent = translated;
       scrollToBottom(translationBox);
